@@ -17,6 +17,10 @@ on:
         description: "指定分點代號 (例如 9814)，不填則抓全部分點"
         required: false
         default: ""
+      date:
+        description: "補抓指定日期 YYYYMMDD (例如 20261202)，不填則抓最新一天"
+        required: false
+        default: ""
       outfile_prefix:
         description: "檔名的前綴 (例如 TSMC_report)，不填則用預設"
         required: false
@@ -24,9 +28,11 @@ on:
 
   # 排程觸發
   schedule:
-    # "0 9 * * *" 代表在 UTC 時間的每天早上 9:00 執行
-    # 換算成您的時區 (CST, UTC+8)，就是每天下午 5:00 (17:00)
-    - cron: '0 10 * * 1-5'
+    # GitHub 排程常延遲數小時、偶爾整次跳過（12/02 那次就沒跑），整點最容易被丟掉。
+    # 所以：主排程避開整點，另外加兩次備援；備援會先看當天報告是否已存在，存在就直接結束。
+    - cron: '17 10 * * 1-5'   # 台北 18:17 主排程
+    - cron: '17 13 * * 1-5'   # 台北 21:17 備援
+    - cron: '47 15 * * 1-5'   # 台北 23:47 備援
 
 # 防止同時運行多個實例
 concurrency:
@@ -70,6 +76,12 @@ jobs:
           fi
 
           CMD="python fubon.py"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            CMD="$CMD --skip-if-exists"
+          fi
+          if [ "${{ github.event.inputs.date }}" != "" ]; then
+            CMD="$CMD --date ${{ github.event.inputs.date }}"
+          fi
           if [ "${{ github.event.inputs.stock_id }}" != "" ]; then
             CMD="$CMD --stock ${{ github.event.inputs.stock_id }}"
           fi
@@ -155,6 +167,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: ignore
           # 上傳檔案的名稱 (在 GitHub 上顯示的名稱)
           name: broker-data-report
           # 要上傳的檔案路徑，使用萬用字元 * 來匹配動態生成的檔名
