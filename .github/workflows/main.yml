@@ -21,6 +21,10 @@ on:
         description: "補抓指定日期 YYYYMMDD (例如 20261202)，不填則抓最新一天"
         required: false
         default: ""
+      skip_if_exists:
+        description: "true=先看富邦最新資料日期，該日報告已存在就結束（給每日報告調度用）"
+        required: false
+        default: "false"
       outfile_prefix:
         description: "檔名的前綴 (例如 TSMC_report)，不填則用預設"
         required: false
@@ -76,7 +80,7 @@ jobs:
           fi
 
           CMD="python fubon.py"
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.skip_if_exists }}" = "true" ]; then
             CMD="$CMD --skip-if-exists"
           fi
           if [ "${{ github.event.inputs.date }}" != "" ]; then
