@@ -113,7 +113,7 @@ jobs:
 
           # 先抓最新
           git fetch origin ${{ github.ref_name }}
-          git rebase origin/${{ github.ref_name }} || git rebase --abort
+          git rebase --autostash origin/${{ github.ref_name }} || { git rebase --abort || true; }
 
           # ✅ 檔案大小資訊（幫你判斷是否 xlsx 太大）
           python - <<'PY'
@@ -160,7 +160,7 @@ jobs:
             echo "推送失敗（可能是 GitHub 端 500 或 pack 太大），第 $retry_count 次重試，等待 ${backoff}s"
 
             git fetch origin ${{ github.ref_name }}
-            git rebase origin/${{ github.ref_name }} || git rebase --abort
+            git rebase --autostash origin/${{ github.ref_name }} || { git rebase --abort || true; }
             sleep $backoff
           done
 
